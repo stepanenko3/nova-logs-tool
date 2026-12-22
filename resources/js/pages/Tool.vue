@@ -241,7 +241,7 @@
                         class="flex flex-col justify-center items-center px-6 py-8"
                     >
                         <Icon
-                            name="search"
+                            name="magnifying-glass"
                             class="mb-3 text-gray-300 dark:text-gray-500"
                             width="50"
                             height="50"
@@ -435,7 +435,7 @@ import api from "../api";
 import Button from "../components/Button.vue";
 import ToolbarButton from "../components/ToolbarButton.vue";
 import { DateTime } from "luxon";
-import { Icon } from 'laravel-nova-ui';
+import { Icon } from "laravel-nova-ui";
 
 const loading = ref(true);
 const playing = ref(false);
@@ -456,12 +456,12 @@ const logs = ref();
 const icons = {
     alert: "bell",
     critical: "shield-exclamation",
-    debug: "code",
-    emergency: "speakerphone",
+    debug: "code-bracket",
+    emergency: "megaphone",
     error: "exclamation-circle",
     info: "information-circle",
-    notice: "annotation",
-    warning: "exclamation",
+    notice: "chat-bubble-bottom-center-text",
+    warning: "exclamation-triangle",
 };
 
 const colors = {
@@ -579,12 +579,9 @@ function formattedDateTime(value) {
 }
 
 function download() {
-    window.open(
-        `/nova-vendor/stepanenko3/logs-tool/logs/${
-            file.value
-        }?time=${new Date().getTime()}`,
-        "_parent"
-    );
+    const query = new URLSearchParams({ file: file.value, time: new Date().getTime() });
+
+    window.open(`/nova-vendor/stepanenko3/logs-tool/logs/download?${query}`, "_parent");
 }
 
 function changeFile(fileName) {

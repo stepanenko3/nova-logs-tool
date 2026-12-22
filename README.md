@@ -25,8 +25,9 @@ A Laravel Nova tool to manage and keep track of each one of your logs files.
 
 ## Requirements
 
-- `php: >=8.0`
-- `laravel/nova: ^4.0`
+- `php: ^8.2`
+- `laravel/framework: ^12.0|^13.0`
+- `laravel/nova: ^5.0`
 
 ## Installation
 

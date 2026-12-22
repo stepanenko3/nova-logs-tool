@@ -15,7 +15,7 @@ export default {
 
     deleteFile(file) {
         return Nova.request()
-            .delete(`/nova-vendor/stepanenko3/logs-tool/logs?file=${file}`)
+            .delete(`/nova-vendor/stepanenko3/logs-tool/logs?${new URLSearchParams({ file })}`)
             .then(response => response.data);
     },
 
@@ -23,7 +23,7 @@ export default {
         return Nova.request()
             .delete(
                 file
-                    ? `/nova-vendor/stepanenko3/logs-tool/logs/cache?file=${file}`
+                    ? `/nova-vendor/stepanenko3/logs-tool/logs/cache?${new URLSearchParams({ file })}`
                     : `/nova-vendor/stepanenko3/logs-tool/logs/cache`
             )
             .then(response => response.data);
