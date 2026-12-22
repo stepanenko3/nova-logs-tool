@@ -40,7 +40,7 @@ composer require stepanenko3/nova-logs-tool
 Next up, you must register the tool with Nova. This is typically done in the `tools` method of the `NovaServiceProvider`.
 
 ```php
-// in app/Providers/NovaServiceProvder.php
+// in app/Providers/NovaServiceProvider.php
 
 // ...
 
@@ -53,16 +53,17 @@ public function tools()
 }
 ```
 
-Publish the package configuration file.
+The tool reads the files in `storage/logs` through `stepanenko3/laravel-log-viewer`. To change its settings
+(entries per page, file order, which files are shown), publish that package's configuration:
 
 ```bash
-php artisan vendor:publish --provider="Stepanenko3\LogsTool\LogsToolServiceProvider"
+php artisan vendor:publish --tag=log-viewer-config
 ```
 
 ## Authorization
 
 ```php
-// in app/Providers/NovaServiceProvder.php
+// in app/Providers/NovaServiceProvider.php
 
 // ...
 
