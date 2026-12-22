@@ -21,6 +21,8 @@ Route::controller(LogsController::class)->group(function (): void {
 
     Route::delete('logs/cache', 'cacheClear');
 
+    Route::get('logs/download', 'download');
+
     Route::get('logs/{log}', 'download')
         ->where(['log' => '.*']);
 

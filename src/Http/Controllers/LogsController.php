@@ -33,14 +33,15 @@ class LogsController extends Controller
         }
 
         $files = LogFile::all()
-            ->map(function ($file) {
-                $file->sizeFormatted = $file->sizeFormatted();
-
-                return $file;
-            });
+            ->map(fn ($file) => [
+                'name' => $file->name,
+                'path' => $file->path,
+                'sizeFormatted' => $file->sizeFormatted(),
+            ])
+            ->values();
 
         if (!$file && $files->isNotEmpty()) {
-            $file = $files->first()?->name;
+            $file = $files->first()['name'] ?? null;
         }
 
         if (!$file) {
@@ -59,6 +60,13 @@ class LogsController extends Controller
             direction: LogFile::NEWEST_FIRST,
         );
 
+        if (!$selectedFile['file']) {
+            return response()->json([
+                'files' => $files,
+                'file' => null,
+            ]);
+        }
+
         return response()->json([
             'files' => $files,
             'file' => [
@@ -75,7 +83,7 @@ class LogsController extends Controller
     public function cacheClear(Request $request)
     {
         if ($file = $request->input('file')) {
-            LogViewer::getFile($file)->clearIndexCache();
+            LogViewer::getFile($file)?->clearIndexCache();
         } else {
             LogViewer::clearCacheAll();
         }
@@ -86,14 +94,15 @@ class LogsController extends Controller
     }
 
     public function download(
-        $log,
         Request $request,
+        ?string $log = null,
     ): BinaryFileResponse {
         if (!LogsTool::authorizedToDownload($request)) {
             abort(403);
         }
 
-        return LogFile::download($log);
+        // ?file= (used by the UI) also works for names with "../" or other characters URLs mangle.
+        return LogFile::download((string) $request->query('file', $log)) ?? abort(404);
     }
 
     public function delete(
@@ -103,7 +112,7 @@ class LogsController extends Controller
             abort(403);
         }
 
-        LogFile::deleteFile($request->input('file'));
+        LogFile::deleteFile((string) $request->input('file'));
     }
 
     public function permissions(Request $request)
