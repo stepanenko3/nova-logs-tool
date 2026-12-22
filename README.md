@@ -91,6 +91,35 @@ LOG_VIEWER_FILES_ORDER=newest
 LOG_VIEWER_PER_PAGE=25
 ```
 
+### Which files a user sees
+
+`canSeeFile()` decides per request and file, e.g. by role or tenant. Hidden files are left out of the list and are
+treated as missing for showing, downloading, deleting and clearing the cache:
+
+```php
+(new \Stepanenko3\LogsTool\LogsTool())
+    ->canSeeFile(fn (Request $request, $file) => $request->user()->isAdmin()
+        || str_starts_with($file->name, 'tenant-' . $request->user()->tenant_id));
+```
+
+`$file->name` is the path relative to `storage/logs`, `$file->path` the full path.
+
+### Server logs
+
+Add absolute patterns to `include_files` in `config/log-viewer.php` to read nginx's error log, php-fpm's log and PHP's
+`error_log` next to Laravel's:
+
+```php
+'include_files' => [
+    '*.log',
+    '/var/log/nginx/error.log',
+    '/var/log/php-fpm/*.log',
+],
+```
+
+Their entries get the usual levels, and the source (`nginx`, `php-fpm`, `php`) shows as the environment. The web server
+user needs read access to the files.
+
 ## Show latest logs on Dashboard
 
 Create Metric class in app/Nova/Metrics

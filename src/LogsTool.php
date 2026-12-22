@@ -14,6 +14,9 @@ class LogsTool extends Tool
 
     protected static $deleteCallback;
 
+    /** Which log files the current user may see (#37); null shows all of them. */
+    protected ?Closure $seeFileCallback = null;
+
     public static function authorizedToDownload(
         Request $request,
     ) {
@@ -24,6 +27,26 @@ class LogsTool extends Tool
         Request $request,
     ) {
         return static::$deleteCallback ? call_user_func(static::$deleteCallback, $request) : true;
+    }
+
+    /**
+     * Whether the user of this request may see the log file. The callback is set on the tool registered in
+     * NovaServiceProvider::tools(), so it is read from there.
+     *
+     * @param \Stepanenko3\LaravelLogViewer\Helpers\LogFile $file
+     */
+    public static function authorizedToSeeFile(
+        Request $request,
+        $file,
+    ): bool {
+        $callback = static::registered()?->seeFileCallback;
+
+        return $callback ? (bool) $callback($request, $file) : true;
+    }
+
+    public static function registered(): ?self
+    {
+        return collect(Nova::registeredTools())->first(fn ($tool) => $tool instanceof self);
     }
 
     public function boot(): void
@@ -51,6 +74,18 @@ class LogsTool extends Tool
         Closure $closure,
     ): self {
         self::$deleteCallback = $closure;
+
+        return $this;
+    }
+
+    /**
+     * Only list, show, download, delete and clear the files this returns true for, e.g.
+     * ->canSeeFile(fn (Request $request, $file) => $request->user()->isAdmin() || $file->name === 'tenant.log').
+     */
+    public function canSeeFile(
+        ?Closure $closure,
+    ): self {
+        $this->seeFileCallback = $closure;
 
         return $this;
     }
