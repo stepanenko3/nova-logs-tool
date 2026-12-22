@@ -5,8 +5,9 @@ namespace Stepanenko3\LogsTool\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Collection;
 use Stepanenko3\LogsTool\LogsTool;
-use Stepanenko3\LaravelLogViewer\Facades\LogViewer;
+use Stepanenko3\LaravelLogViewer\Helpers\LogFile as HelpersLogFile;
 use Stepanenko3\LaravelLogViewer\LogFile;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
@@ -32,7 +33,7 @@ class LogsController extends Controller
             }
         }
 
-        $files = LogFile::all()
+        $files = $this->visibleFiles($request)
             ->map(fn ($file) => [
                 'name' => $file->name,
                 'path' => $file->path,
@@ -47,6 +48,13 @@ class LogsController extends Controller
         if (!$file) {
             return response()->json([
                 'files' => [],
+                'file' => null,
+            ]);
+        }
+
+        if (! $this->visibleFile($request, $file)) {
+            return response()->json([
+                'files' => $files,
                 'file' => null,
             ]);
         }
@@ -83,9 +91,9 @@ class LogsController extends Controller
     public function cacheClear(Request $request)
     {
         if ($file = $request->input('file')) {
-            LogViewer::getFile($file)?->clearIndexCache();
+            $this->visibleFile($request, (string) $file)?->clearIndexCache();
         } else {
-            LogViewer::clearCacheAll();
+            $this->visibleFiles($request)->each->clearIndexCache();
         }
 
         return response()->json([
@@ -102,7 +110,9 @@ class LogsController extends Controller
         }
 
         // ?file= (used by the UI) also works for names with "../" or other characters URLs mangle.
-        return LogFile::download((string) $request->query('file', $log)) ?? abort(404);
+        $file = $this->visibleFile($request, (string) $request->query('file', $log));
+
+        return $file?->download() ?? abort(404);
     }
 
     public function delete(
@@ -112,7 +122,13 @@ class LogsController extends Controller
             abort(403);
         }
 
-        LogFile::deleteFile((string) $request->input('file'));
+        $file = $this->visibleFile($request, (string) $request->input('file'));
+
+        if (! $file) {
+            abort(404);
+        }
+
+        $file->delete();
     }
 
     public function permissions(Request $request)
@@ -121,5 +137,18 @@ class LogsController extends Controller
             'canDownload' => LogsTool::authorizedToDownload($request),
             'canDelete' => LogsTool::authorizedToDelete($request),
         ];
+    }
+
+    /** The log files the user may see (LogsTool::canSeeFile()). */
+    protected function visibleFiles(Request $request): Collection
+    {
+        return LogFile::all()
+            ->filter(fn ($file) => LogsTool::authorizedToSeeFile($request, $file))
+            ->values();
+    }
+
+    protected function visibleFile(Request $request, string $name): ?HelpersLogFile
+    {
+        return $this->visibleFiles($request)->firstWhere('name', $name);
     }
 }

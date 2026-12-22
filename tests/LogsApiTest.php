@@ -65,6 +65,32 @@ class LogsApiTest extends TestCase
     }
 
     #[Test]
+    public function can_see_file_limits_the_files_per_request(): void
+    {
+        // #37: e.g. per role or tenant; the callback gets the request and the file.
+        File::put(storage_path('logs/tenant-a.log'), "[2026-12-20 10:00:00] local.INFO: A only\n");
+        File::put(storage_path('logs/tenant-b.log'), "[2026-12-20 10:00:00] local.INFO: B only\n");
+        $this->tool->canSeeFile(fn ($request, $file) => $file->name === 'tenant-' . $request->header('X-Tenant') . '.log');
+
+        $response = $this->getJson(self::API, ['X-Tenant' => 'a'])->assertOk();
+        $this->assertSame(['tenant-a.log'], array_column($response->json('files'), 'name'));
+        $response->assertJsonPath('file.name', 'tenant-a.log')->assertJsonPath('file.logs.data.0.text', 'A only');
+
+        // Another tenant's file is treated as missing everywhere.
+        $this->getJson(self::API . '?file=tenant-b.log', ['X-Tenant' => 'a'])->assertOk()->assertJsonPath('file', null);
+        $this->get(self::API . '/download?file=tenant-b.log', ['X-Tenant' => 'a'])->assertNotFound();
+        $this->get(self::API . '/laravel.log', ['X-Tenant' => 'a'])->assertNotFound();
+        $this->deleteJson(self::API . '?file=tenant-b.log', [], ['X-Tenant' => 'a'])->assertNotFound();
+        $this->assertFileExists(storage_path('logs/tenant-b.log'));
+
+        $this->get(self::API . '/download?file=tenant-a.log', ['X-Tenant' => 'a'])->assertOk();
+        $this->getJson(self::API, ['X-Tenant' => 'b'])->assertJsonPath('files.0.name', 'tenant-b.log');
+
+        $this->tool->canSeeFile(null);
+        $this->assertCount(3, $this->getJson(self::API)->json('files'));
+    }
+
+    #[Test]
     public function can_see_on_the_registered_tool_protects_the_api(): void
     {
         $this->tool->canSee(fn () => false);

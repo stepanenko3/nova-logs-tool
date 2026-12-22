@@ -2,6 +2,14 @@
 
 All notable changes to `nova-logs-tool` will be documented in this file
 
+## 4.1.0
+
+- `->canSeeFile(fn (Request $request, $file) => ...)` limits the log files per request, e.g. by role or tenant (#37).
+  Hidden files are left out of the list and are missing for show, download, delete and cache clearing (404).
+- Server logs (#38): with `stepanenko3/laravel-log-viewer` 2.1 (now required, `^2.1`) nginx's error log, php-fpm's log
+  and PHP's `error_log` added with absolute `include_files` patterns show their entries, not only the file.
+- Deleting a file that is not there (or hidden) answers 404 instead of 200.
+
 ## 4.0.0 (unreleased)
 
 - Requires PHP 8.2+, Laravel 12 or 13 and Nova 5. `stepanenko3/laravel-log-viewer` `^1.3.3|^2.0`
