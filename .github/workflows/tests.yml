@@ -40,14 +40,6 @@ jobs:
       - name: Use the Nova stub
         run: composer config repositories.nova '{"type":"path","url":"tests/Fixtures/nova-stub","options":{"symlink":false}}'
 
-      # TODO: remove once stepanenko3/laravel-log-viewer 2.0.0 and laravel-pagination 2.0.0 (Laravel 13) are released.
-      - name: Use the unreleased laravel-log-viewer 2.0 on Laravel 13
-        if: matrix.laravel == '13'
-        run: |
-          composer config repositories.log-viewer vcs https://github.com/stepanenko3/laravel-log-viewer
-          composer config repositories.pagination vcs https://github.com/stepanenko3/laravel-pagination
-          composer require "stepanenko3/laravel-log-viewer:dev-upgrade/laravel-13 as 2.0.0" "stepanenko3/laravel-pagination:dev-upgrade/laravel-13 as 2.0.0" --no-update
-
       - name: Install dependencies
         run: |
           composer require "orchestra/testbench:^${{ matrix.testbench }}.0" --dev --no-interaction --no-update
